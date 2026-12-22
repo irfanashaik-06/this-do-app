@@ -60,6 +60,48 @@ function App() {
     }
   }
 
+  async function handleToggleTask(id) {
+    try {
+      setError('');
+      const response = await fetch(`${API_URL}/api/tasks/${id}`, {
+        method: 'PATCH',
+      });
+
+      const data = await response.json();
+
+      if (!response.ok) {
+        setError(data.error || 'Could not update task.');
+        return;
+      }
+
+      setTasks((prev) =>
+        prev.map((task) => (task._id === id ? data : task))
+      );
+    } catch {
+      setError('Could not connect to the backend. Please make sure the server is running.');
+    }
+  }
+
+  async function handleDeleteTask(id) {
+    try {
+      setError('');
+      const response = await fetch(`${API_URL}/api/tasks/${id}`, {
+        method: 'DELETE',
+      });
+
+      const data = await response.json();
+
+      if (!response.ok) {
+        setError(data.error || 'Could not delete task.');
+        return;
+      }
+
+      setTasks((prev) => prev.filter((task) => task._id !== id));
+    } catch {
+      setError('Could not connect to the backend. Please make sure the server is running.');
+    }
+  }
+
   return (
     <main className="app">
       <h1>My To-Do List</h1>
@@ -79,11 +121,29 @@ function App() {
 
       {loading ? (
         <p className="status-message">Loading tasks...</p>
+      ) : tasks.length === 0 ? (
+        <p className="empty-message">Nothing to do. Add your first task!</p>
       ) : (
         <ul className="task-list">
           {tasks.map((task) => (
             <li key={task._id} className="task-item">
-              <span>{task.title}</span>
+              <label className="task-label">
+                <input
+                  type="checkbox"
+                  checked={task.completed}
+                  onChange={() => handleToggleTask(task._id)}
+                />
+                <span className={task.completed ? 'task-title done' : 'task-title'}>
+                  {task.title}
+                </span>
+              </label>
+              <button
+                type="button"
+                className="delete-btn"
+                onClick={() => handleDeleteTask(task._id)}
+              >
+                Delete
+              </button>
             </li>
           ))}
         </ul>
